@@ -1,0 +1,18 @@
+# Build output
+build/
+app/build/
+.gradle/
+local.properties
+
+# Signing keys — NEVER commit these.
+# The keystore that signed the installed APK must be kept safe and private:
+# future updates must be signed with the same key, otherwise Android will
+# refuse the update and uninstalling would erase all saved logins.
+*.keystore
+*.jks
+keystore.properties
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store

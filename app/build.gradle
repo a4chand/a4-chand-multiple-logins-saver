@@ -1,0 +1,36 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.a4chand.loginsaver"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.a4chand.loginsaver"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+        debug {
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // AndroidX WebKit provides WebView multi-profile isolation
+    // (WebViewFeature.MULTI_PROFILE / ProfileStore / WebViewCompat.setProfile),
+    // which is what keeps each saved entry's login session separate.
+    implementation "androidx.webkit:webkit:1.11.0"
+}
