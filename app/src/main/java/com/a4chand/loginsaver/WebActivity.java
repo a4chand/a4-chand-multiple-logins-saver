@@ -181,6 +181,18 @@ public class WebActivity extends Activity {
             }
 
             @Override
+            public void onReceivedError(WebView view,
+                    android.webkit.WebResourceRequest request,
+                    android.webkit.WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    Toast.makeText(WebActivity.this,
+                            "Page load nahi hua (" + error.getDescription()
+                                    + "). Internet check karke Reload dabao.",
+                            Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 new AlertDialog.Builder(WebActivity.this)
                         .setTitle("Security warning")
@@ -298,13 +310,20 @@ public class WebActivity extends Activity {
             return false; // load inside, keeping this entry's session
         }
         if (url.startsWith("intent://")) {
+            // Sites like Instagram deep-link to their native app. Launching
+            // it would leave this entry (and its saved login) behind, so
+            // always prefer the web fallback INSIDE this entry's WebView.
             try {
                 Intent intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
                 String fallback = intent.getStringExtra("browser_fallback_url");
-                try {
-                    startActivity(intent);
-                } catch (Exception e) {
-                    if (fallback != null) webView.loadUrl(fallback);
+                if (fallback != null && (fallback.startsWith("http://")
+                        || fallback.startsWith("https://"))) {
+                    webView.loadUrl(fallback);
+                } else {
+                    try {
+                        startActivity(intent);
+                    } catch (Exception ignored) {
+                    }
                 }
             } catch (Exception ignored) {
             }
