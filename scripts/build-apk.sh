@@ -35,7 +35,7 @@ sed 's|<manifest |<manifest package="com.a4chand.loginsaver" |' \
 "$BT/aapt2" link -o "$BUILD/unsigned.apk" -I "$ANDROID_JAR" \
   --manifest "$BUILD/AndroidManifest.xml" --java "$BUILD/gen" \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0 "$BUILD/res.zip"
+  --version-code 2 --version-name 2.0 "$BUILD/res.zip"
 
 # javac
 find app/src/main/java "$BUILD/gen" -name '*.java' > "$BUILD/sources.txt"

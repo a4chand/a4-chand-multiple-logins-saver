@@ -31,6 +31,38 @@ public class MainActivity extends Activity {
 
     private EntryStore store;
     private LinearLayout listBox;
+    private Button addButton;
+    private String currentSection = null; // null = sections home
+
+    private static class Section {
+        final String id, name, desc, url, glyph;
+        final int[] colors;
+        Section(String id, String name, String desc, String url, String glyph, int... colors) {
+            this.id = id; this.name = name; this.desc = desc; this.url = url;
+            this.glyph = glyph; this.colors = colors;
+        }
+    }
+
+    private static final Section[] SECTIONS = {
+        new Section("content-rewards", "Content Rewards", "Content Rewards ke saare accounts",
+                "https://contentrewards.com/", "★",
+                Color.parseColor("#0B0B0B"), Color.parseColor("#3A1C00")),
+        new Section("instagram", "Instagram", "Instagram ke saare accounts",
+                "https://www.instagram.com/", "◎",
+                Color.parseColor("#FEDA75"), Color.parseColor("#FA7E1E"),
+                Color.parseColor("#D62976"), Color.parseColor("#4F5BD5")),
+        new Section("whop", "Whop", "Whop ke saare accounts",
+                "https://whop.com/", "W",
+                Color.parseColor("#000000"), Color.parseColor("#2A0A06")),
+        new Section("others", "Others", "Baaki saari websites",
+                "", "🌐",
+                Color.parseColor("#101820"), Color.parseColor("#06303F")),
+    };
+
+    private Section sectionById(String id) {
+        for (Section sec : SECTIONS) if (sec.id.equals(id)) return sec;
+        return SECTIONS[3];
+    }
 
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density + 0.5f);
@@ -88,6 +120,7 @@ public class MainActivity extends Activity {
         }
 
         Button add = new Button(this);
+        addButton = add;
         add.setText("＋  Add Login");
         add.setTextSize(18);
         add.setTypeface(Typeface.DEFAULT_BOLD);
@@ -95,6 +128,7 @@ public class MainActivity extends Activity {
         add.setBackground(rounded(GREEN, dp(14)));
         add.setPadding(0, dp(14), 0, dp(14));
         add.setOnClickListener(v -> showAddEditDialog(null));
+        add.setVisibility(View.GONE);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         alp.bottomMargin = dp(16);
@@ -120,29 +154,168 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    @Override
+    public void onBackPressed() {
+        if (currentSection != null) {
+            currentSection = null;
+            refreshList();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
+    private GradientDrawable sectionIconBg(Section sec) {
+        GradientDrawable d = new GradientDrawable(
+                GradientDrawable.Orientation.BL_TR, sec.colors);
+        d.setCornerRadius(dp(16));
+        return d;
+    }
+
     private void refreshList() {
         if (listBox == null) return;
         listBox.removeAllViews();
         List<EntryStore.Entry> entries = store.load();
 
-        if (entries.isEmpty()) {
+        if (currentSection == null) {
+            if (addButton != null) addButton.setVisibility(View.GONE);
+            for (Section sec : SECTIONS) {
+                int count = 0;
+                for (EntryStore.Entry e : entries) if (sec.id.equals(e.category)) count++;
+                listBox.addView(sectionCard(sec, count));
+            }
+            TextView note = new TextView(this);
+            note.setText("Section chuno, uske andar apne accounts add karo.\n"
+                    + "Har entry ka login alag save rahega.");
+            note.setTextColor(MUTED);
+            note.setTextSize(14);
+            note.setGravity(Gravity.CENTER);
+            note.setPadding(dp(10), dp(16), dp(10), dp(10));
+            listBox.addView(note);
+            return;
+        }
+
+        Section sec = sectionById(currentSection);
+        if (addButton != null) {
+            addButton.setVisibility(View.VISIBLE);
+            addButton.setText("＋  " + sec.name + " Login Add Karo");
+        }
+        Button back = new Button(this);
+        back.setText("←  Saare Sections");
+        back.setTextColor(TEXT);
+        back.setBackground(rounded(CARD, dp(12)));
+        back.setOnClickListener(v -> { currentSection = null; refreshList(); });
+        LinearLayout.LayoutParams blp2 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp2.bottomMargin = dp(12);
+        listBox.addView(back, blp2);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(0, dp(4), 0, dp(14));
+        TextView icon = new TextView(this);
+        icon.setText(sec.glyph);
+        icon.setTextColor("content-rewards".equals(sec.id)
+                ? Color.parseColor("#FF7A00")
+                : "whop".equals(sec.id) ? Color.parseColor("#FF4D2E") : Color.WHITE);
+        icon.setTextSize(30);
+        icon.setTypeface(Typeface.DEFAULT_BOLD);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(sectionIconBg(sec));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(62), dp(62));
+        ilp.rightMargin = dp(14);
+        head.addView(icon, ilp);
+        LinearLayout ht = new LinearLayout(this);
+        ht.setOrientation(LinearLayout.VERTICAL);
+        TextView hn = new TextView(this);
+        hn.setText(sec.name);
+        hn.setTextColor(TEXT);
+        hn.setTextSize(24);
+        hn.setTypeface(Typeface.DEFAULT_BOLD);
+        ht.addView(hn);
+        TextView hd = new TextView(this);
+        hd.setText(sec.desc);
+        hd.setTextColor(MUTED);
+        hd.setTextSize(14);
+        ht.addView(hd);
+        head.addView(ht);
+        listBox.addView(head);
+
+        int n = 1;
+        boolean any = false;
+        for (EntryStore.Entry e : entries) {
+            if (!sec.id.equals(e.category)) continue;
+            any = true;
+            listBox.addView(entryCard(e, n++));
+        }
+        if (!any) {
             TextView empty = new TextView(this);
-            empty.setText("Abhi koi login save nahi hai.\n\nUpar \"＋ Add Login\" dabao, koi bhi name likho, "
-                    + "Chrome se website ka URL copy karke paste karo, phir Save & Open karke "
-                    + "ek baar login kar do. Uske baad har baar yehi entry tap karne se "
-                    + "wahi account khula milega.");
+            empty.setText("Is section mein abhi koi login save nahi hai.\n\nUpar \"＋ Add\" dabao, "
+                    + "name likho, URL check karke Save & Open karo aur ek baar login kar do. "
+                    + "Uske baad har baar yehi entry tap karne se wahi account khula milega.");
             empty.setTextColor(MUTED);
             empty.setTextSize(15);
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(dp(10), dp(24), dp(10), dp(10));
             listBox.addView(empty);
-            return;
         }
+    }
 
-        int n = 1;
-        for (EntryStore.Entry e : entries) {
-            listBox.addView(entryCard(e, n++));
-        }
+    private View sectionCard(Section sec, int count) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(16), dp(16), dp(16));
+        card.setBackground(rounded(CARD, dp(16)));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clp.bottomMargin = dp(12);
+        card.setLayoutParams(clp);
+
+        TextView icon = new TextView(this);
+        icon.setText(sec.glyph);
+        icon.setTextColor("content-rewards".equals(sec.id)
+                ? Color.parseColor("#FF7A00")
+                : "whop".equals(sec.id) ? Color.parseColor("#FF4D2E") : Color.WHITE);
+        icon.setTextSize(30);
+        icon.setTypeface(Typeface.DEFAULT_BOLD);
+        icon.setGravity(Gravity.CENTER);
+        icon.setBackground(sectionIconBg(sec));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(62), dp(62));
+        ilp.rightMargin = dp(14);
+        card.addView(icon, ilp);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(sec.name);
+        name.setTextColor(TEXT);
+        name.setTextSize(20);
+        name.setTypeface(Typeface.DEFAULT_BOLD);
+        texts.addView(name);
+        TextView desc = new TextView(this);
+        desc.setText(sec.desc);
+        desc.setTextColor(MUTED);
+        desc.setTextSize(13);
+        texts.addView(desc);
+        TextView cnt = new TextView(this);
+        cnt.setText(count + " login save");
+        cnt.setTextColor(GREEN);
+        cnt.setTextSize(13);
+        cnt.setTypeface(Typeface.DEFAULT_BOLD);
+        cnt.setPadding(0, dp(4), 0, 0);
+        texts.addView(cnt);
+        card.addView(texts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView arrow = new TextView(this);
+        arrow.setText("›");
+        arrow.setTextColor(GREEN);
+        arrow.setTextSize(30);
+        card.addView(arrow);
+
+        card.setOnClickListener(v -> { currentSection = sec.id; refreshList(); });
+        return card;
     }
 
     private View entryCard(EntryStore.Entry e, int number) {
@@ -272,6 +445,7 @@ public class MainActivity extends Activity {
         urlInput.setSingleLine(true);
         urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         if (existing != null) urlInput.setText(existing.url);
+        else if (currentSection != null) urlInput.setText(sectionById(currentSection).url);
         box.addView(urlLabel);
         box.addView(urlInput);
 
@@ -327,10 +501,11 @@ public class MainActivity extends Activity {
             return null;
         }
         if (existing == null) {
-            return store.add(name, url);
+            return store.add(name, url, currentSection);
         }
         existing.name = name;
         existing.url = url;
+        if (currentSection != null) existing.category = currentSection;
         store.update(existing);
         return existing;
     }

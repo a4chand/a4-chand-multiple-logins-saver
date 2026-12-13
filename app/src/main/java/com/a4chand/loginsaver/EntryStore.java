@@ -22,12 +22,19 @@ public class EntryStore {
         public String name;
         public String url;
         public String profileName;
+        public String category;
 
         public Entry(String id, String name, String url, String profileName) {
+            this(id, name, url, profileName, null);
+        }
+
+        public Entry(String id, String name, String url, String profileName, String category) {
             this.id = id;
             this.name = name;
             this.url = url;
             this.profileName = profileName;
+            this.category = (category == null || category.isEmpty())
+                    ? categoryForUrl(url) : category;
         }
     }
 
@@ -50,7 +57,8 @@ public class EntryStore {
                         o.getString("id"),
                         o.optString("name", "Login"),
                         o.optString("url", ""),
-                        o.optString("profile", "entry_" + o.getString("id"))));
+                        o.optString("profile", "entry_" + o.getString("id")),
+                        o.optString("category", null)));
             }
         } catch (Exception ignored) {
         }
@@ -65,8 +73,12 @@ public class EntryStore {
     }
 
     public Entry add(String name, String url) {
+        return add(name, url, null);
+    }
+
+    public Entry add(String name, String url, String category) {
         String id = UUID.randomUUID().toString().replace("-", "");
-        Entry e = new Entry(id, name, url, "entry_" + id);
+        Entry e = new Entry(id, name, url, "entry_" + id, category);
         List<Entry> all = load();
         all.add(e);
         save(all);
@@ -99,11 +111,24 @@ public class EntryStore {
                 o.put("name", e.name);
                 o.put("url", e.url);
                 o.put("profile", e.profileName);
+                o.put("category", e.category);
                 arr.put(o);
             }
             prefs.edit().putString(KEY, arr.toString()).apply();
         } catch (Exception ignored) {
         }
+    }
+
+    /** Section for a URL: existing entries land in their section by domain. */
+    public static String categoryForUrl(String url) {
+        try {
+            String host = new java.net.URL(url).getHost().toLowerCase();
+            if (host.equals("contentrewards.com") || host.endsWith(".contentrewards.com")) return "content-rewards";
+            if (host.equals("instagram.com") || host.endsWith(".instagram.com")) return "instagram";
+            if (host.equals("whop.com") || host.endsWith(".whop.com")) return "whop";
+        } catch (Exception ignored) {
+        }
+        return "others";
     }
 
     /** Adds https:// when the pasted text has no scheme. Returns null if unusable. */
